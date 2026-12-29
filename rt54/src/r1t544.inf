@@ -1,0 +1,56 @@
+[Version]
+Signature = "$Windows NT$"
+Class = System
+ClassGuid = {4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider = %Provider%
+CatalogFile = r1t544.cat
+DriverVer = 12/01/2025,1.0.0.3
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Models, NTarm64.10.0...19041
+
+[Models.NTarm64.10.0...19041]
+%Description% = RT54, ACPI\VEN_RONE&DEV_0544, ACPI\RONE0544
+
+[SourceDisksNames]
+1 = %Disk%,,,
+
+[SourceDisksFiles]
+r1t544.sys = 1
+
+[DestinationDirs]
+DriverFiles = 13
+
+[RT54.NT]
+CopyFiles = DriverFiles
+
+[DriverFiles]
+r1t544.sys
+
+[RT54.NT.HW]
+AddReg = DeviceSecurity
+
+[DeviceSecurity]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+
+[RT54.NT.Services]
+AddService = R1T544, 0x00000002, DriverService
+
+[DriverService]
+DisplayName = %Description%
+ServiceType = 1
+StartType = 3
+ErrorControl = 1
+ServiceBinary = %13%\r1t544.sys
+
+[RT54.NT.Wdf]
+KmdfService = R1T544, WdfSection
+
+[WdfSection]
+KmdfLibraryVersion = 1.31
+
+[Strings]
+Provider = "R1 Board Lab"
+Description = "Smartisan R1 TUSB544 DP and AUX routing"
+Disk = "R1 RT54 ARM64"
