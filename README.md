@@ -17,3 +17,23 @@ Experimental USB-C DisplayPort Alt Mode support for the Smartisan R1 on Windows 
 ## 使用范围
 
 从 [构建与测试说明](BUILD.md) 开始。可在 PC 上完成回放和 ARM64 构建，无需插入手机。源码树不分发固件、Windows 镜像、厂商驱动、证书或现场日志。原机曾在 USB 控制器重建期间出现黑屏和重启，尚未证实根因。通过回放不能推断真实电气信号、AUX 读回、链路训练或屏幕内容。
+
+## 当前分支 · debug
+
+本分支来自观察包 M，便于确定 Windows USB-C 驱动是否发起了预期的 PTCC 接口查询，以及查询前的 Host 清点是否完成。`typec/src/r1watch.c` 记录输入和返回状态，不替换接口函数，也不向 RT54 发命令。加载过滤器本身会改变设备栈。
+
+`Test.ps1` 使用模拟的设备和日志命令，另在 PC 内用私有 ETW 会话写入并解码合成数据。由真实设备采集的日志不随仓库提供。
+
+若已有安装了观察驱动的测试机，`typec/Capture.ps1` 可以在管理员 PowerShell 中采集 12 秒的 ETW。把输出留在本机，使用 64 位 Windows Python 执行 `python -B typec/Decode.py <本地ETL文件>`。请勿把采集目录或原始解码结果上传到公开问题区。
+
+| `watch.instances[].pairs` 中的字段 | 含义 |
+| --- | --- |
+| `inputCompatible` | 查询的版本、布局和输入槽位符合预期 |
+| `returnedV1` | 完成成功，返回的 v1 表与告警入口符合预期 |
+| `compatibleAfterWatch` | 配对在同一 D0 周期完成，查询前已清点 Host，相关记录未见序号缺口 |
+
+若没有观察事件，接口状态仍未知。上述判定只能说明观察到的接口条件，不能证明物理外屏已连通。
+
+## 许可证
+
+项目自有代码按 [MIT 许可证](LICENSE) 发布。Windows、WDK、厂商驱动和系统固件由各自权利人授权。
