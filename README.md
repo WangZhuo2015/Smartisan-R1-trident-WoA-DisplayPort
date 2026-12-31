@@ -1,43 +1,51 @@
-# Smartisan R1 · DisplayPort on Windows ARM64
+# Smartisan R1 (trident) · DisplayPort on Windows ARM64
 
-Experimental USB-C DisplayPort Alt Mode support for the Smartisan R1 on Windows ARM64. This source tree covers the board's TUSB544 switch and its integration with the Windows USB-C stack. The drivers target this board. The routing policy uses negotiated protocol fields without a monitor allowlist.
+**English** · [简体中文](README.zh-CN.md)
 
-本项目研究如何让坚果 R1 的原生 Windows 桌面通过 USB-C 输出到外屏。Windows 和高通驱动完成 USB PD 协商，R1 板级代码根据插头方向、引脚分配和协商结果设置 TUSB544 的高速通道与 AUX 路由。通用性指同一块 R1 主板能按协议处理不同接收端，其他主板仍需核对电路和 ACPI 资源。
+This project adds native USB-C DisplayPort Alt Mode output to the Smartisan R1 (trident) running Windows on ARM (WoA). Windows and the Qualcomm drivers negotiate USB Power Delivery and DisplayPort Alt Mode. The R1 drivers use the negotiated plug orientation and pin assignment to route the high-speed lanes and AUX channel through the onboard TUSB544.
 
-[阅读全文《坚果 R1 Windows ARM64 原生 DisplayPort 输出适配与实测》](https://github.com/WangZhuo2015/Smartisan-R1-trident-WoA-DisplayPort/blob/main/STORY.md) · 从启动修复、AUX 排查、两台实屏出图到 4K60 和供电对照。实测记录截至 2026 年 12 月 30 日。
+The routing policy has no monitor allowlist. Porting it to another board requires checking the wiring and ACPI resources.
 
-**4K60 实测**　27 英寸屏有两次 4K60 系统记录。32 英寸屏首次接入主线时记录为 4K30，随后使用者确认 4K60 正常。仓库保留实机安装的 R1TypeC 0.1.0.3 与 RT54 v3 源码。显示模式由系统和显卡驱动选择。
+## Hardware results
 
-## 三条分支
+Windows recorded **3840 × 2160 at 60 Hz** twice on a 27-inch monitor, including once after a reboot. On a 32-inch monitor, the first external-only session ran at 4K30. The user later confirmed that 4K60 worked on that monitor too. The OS and graphics driver select the display mode.
 
-| 分支 | 用途 | 证据和边界 |
+[Technical report (Chinese)](https://github.com/WangZhuo2015/Smartisan-R1-trident-WoA-DisplayPort/blob/main/STORY.md) · Boot recovery, AUX diagnostics, hardware tests, refresh rates and power measurements through December 30, 2026.
+
+## Branches
+
+| Branch | Components | Hardware results |
 | --- | --- | --- |
-| `main` | 内核路由开发，R1TypeC 配合 RT54 v3 | 32 英寸屏，CC2。首次仅外屏 4K30，后续反馈 4K60 可用 |
-| `debug` | R1Watch 观察 USB-C 接口请求、返回值和 Host 状态 | 不控制 TUSB544。已在 R1 实机记录 Host 接口到达，不切换路由 |
-| `stable` | 保留已出图的 RT54 v2 与用户态 ETW 控制器 | 原始实验在 27 英寸屏上镜像出图（Windows 记录 4K60），重启后复现过一次。这里是去除机器配置的源码副本 |
+| `main` | R1TypeC 0.1.0.3 and RT54 v3, kernel routing | 32-inch monitor, CC2 orientation. First recorded at 4K30, later reported working at 4K60. |
+| `debug` | R1Watch, an observation filter | Captured USB host interface arrival on the R1. The filter does not control the TUSB544. |
+| `stable` | RT54 v2 and a user-mode ETW controller | Mirrored output on a 27-inch monitor. The original setup reproduced output after a reboot. Device-specific settings are omitted. |
 
-`main` 与 `debug` 的 Windows 扩展包使用相同 ExtensionId，在同一个设备栈中二选一。`stable` 由用户态控制路由，不能与 `main` 同时控制同一芯片。分支名 `stable` 表示可追溯的出图基线。反向插头、长期连续显示、反复热插拔、带屏净充电、扩展桌面和休眠恢复仍需实机验证。
+The Windows extension packages on `main` and `debug` share an ExtensionId. Use only one in a device stack. The controller on `stable` must not drive the same switch as `main` at the same time.
 
-## 使用范围
+`stable` preserves the known working DP7 configuration. Reverse plug orientation, sustained output, repeated hot-plugging, net charging while connected, extended desktop and sleep/resume still need hardware testing.
 
-从 [构建与测试说明](BUILD.md) 开始。可在 PC 上完成回放和 ARM64 构建，无需插入手机。源码树不分发固件、Windows 镜像、厂商驱动、证书或现场日志。原机曾在 USB 控制器重建期间出现黑屏和重启，尚未证实根因。通过回放不能推断真实电气信号、AUX 读回、链路训练或屏幕内容。
+## Build and test
 
-## 当前分支 · debug
+See the [build and test guide (Chinese)](BUILD.md). You can run offline tests and build ARM64 packages on a PC without connecting the phone. Firmware, Windows images, vendor drivers, certificates and hardware logs are excluded.
 
-本分支来自观察包 M，便于确定 Windows USB-C 驱动是否发起了预期的 PTCC 接口查询，以及查询前的 Host 清点是否完成。`typec/src/r1watch.c` 记录输入和返回状态，不替换接口函数，也不向 RT54 发命令。加载过滤器本身会改变设备栈。
+The test phone experienced black screens and reboots during USB controller re-enumeration. The cause remains unresolved. Offline replay cannot verify electrical signals, AUX responses, link training or visible output.
 
-`Test.ps1` 使用模拟的设备和日志命令，另在 PC 内用私有 ETW 会话写入并解码合成数据。由真实设备采集的日志不随仓库提供。
+## Interface observation on debug
 
-若已有安装了观察驱动的测试机，`typec/Capture.ps1` 可以在管理员 PowerShell 中采集 12 秒的 ETW。把输出留在本机，使用 64 位 Windows Python 执行 `python -B typec/Decode.py <本地ETL文件>`。请勿把采集目录或原始解码结果上传到公开问题区。
+Candidate M checks whether the Windows USB-C driver queries the expected PTCC interface and whether host enumeration finishes before the query. [R1Watch](typec/src/r1watch.c) records inputs and return status without replacing interface functions or sending RT54 commands. Loading the filter changes the device stack.
 
-| `watch.instances[].pairs` 中的字段 | 含义 |
+`Test.ps1` uses simulated device and logging commands. It also writes and decodes synthetic events in a private ETW session on the PC. Hardware logs are excluded.
+
+On a test device with R1Watch installed, run `typec/Capture.ps1` from an elevated PowerShell window to capture 12 seconds of ETW events. Decode the file locally with 64-bit Python for Windows using `python -B typec/Decode.py <local-file.etl>`. Keep the capture directory and raw decoded output out of public issues.
+
+| Field in `watch.instances[].pairs` | Meaning |
 | --- | --- |
-| `inputCompatible` | 查询的版本、布局和输入槽位符合预期 |
-| `returnedV1` | 完成成功，返回的 v1 表与告警入口符合预期 |
-| `compatibleAfterWatch` | 配对在同一 D0 周期完成，查询前已清点 Host，相关记录未见序号缺口 |
+| `inputCompatible` | The query version, layout and input slots match expectations. |
+| `returnedV1` | The query succeeded and the returned v1 table and alert callback match expectations. |
+| `compatibleAfterWatch` | The pair completed in one D0 cycle, host enumeration preceded the query and the relevant records show no sequence gaps. |
 
-若没有观察事件，接口状态仍未知。上述判定只能说明观察到的接口条件，不能证明物理外屏已连通。
+If no observation events appear, interface status remains unknown. These checks cannot confirm physical display output.
 
-## 许可证
+## License
 
-项目自有代码按 [MIT 许可证](LICENSE) 发布。Windows、WDK、厂商驱动和系统固件由各自权利人授权。
+The project's own code is available under the [MIT License](LICENSE). Windows, the WDK, vendor drivers and firmware remain subject to their respective licenses.
