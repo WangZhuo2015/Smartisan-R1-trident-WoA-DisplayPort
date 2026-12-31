@@ -1,43 +1,54 @@
-# Smartisan R1 · DisplayPort on Windows ARM64
+# Smartisan R1 (trident) · DisplayPort on Windows ARM64
 
-Experimental USB-C DisplayPort Alt Mode support for the Smartisan R1 on Windows ARM64. This source tree covers the board's TUSB544 switch and its integration with the Windows USB-C stack. The drivers target this board. The routing policy uses negotiated protocol fields without a monitor allowlist.
+**English** · [简体中文](README.zh-CN.md)
 
-本项目研究如何让坚果 R1 的原生 Windows 桌面通过 USB-C 输出到外屏。Windows 和高通驱动完成 USB PD 协商，R1 板级代码根据插头方向、引脚分配和协商结果设置 TUSB544 的高速通道与 AUX 路由。通用性指同一块 R1 主板能按协议处理不同接收端，其他主板仍需核对电路和 ACPI 资源。
+This project adds native USB-C DisplayPort Alt Mode output to the Smartisan R1 (trident) running Windows on ARM (WoA). Windows and the Qualcomm drivers negotiate USB Power Delivery and DisplayPort Alt Mode. The R1 drivers use the negotiated plug orientation and pin assignment to route the high-speed lanes and AUX channel through the onboard TUSB544.
 
-[阅读全文《坚果 R1 Windows ARM64 原生 DisplayPort 输出适配与实测》](STORY.md) · 从启动修复、AUX 排查、两台实屏出图到 4K60 和供电对照。实测记录截至 2026 年 12 月 30 日。
+The routing policy has no monitor allowlist. Porting it to another board requires checking the wiring and ACPI resources.
 
-**4K60 实测**　27 英寸屏有两次 4K60 系统记录。32 英寸屏首次接入主线时记录为 4K30，随后使用者确认 4K60 正常。仓库保留实机安装的 R1TypeC 0.1.0.3 与 RT54 v3 源码。显示模式由系统和显卡驱动选择。
+## Hardware results
 
-## 三条分支
+Windows recorded **3840 × 2160 at 60 Hz** twice on a 27-inch monitor, including once after a reboot. On a 32-inch monitor, the first external-only session ran at 4K30. The user later confirmed that 4K60 worked on that monitor too. The OS and graphics driver select the display mode.
 
-| 分支 | 用途 | 证据和边界 |
+[Technical report (Chinese)](STORY.md) · Boot recovery, AUX diagnostics, hardware tests, refresh rates and power measurements through December 30, 2026.
+
+## Branches
+
+| Branch | Components | Hardware results |
 | --- | --- | --- |
-| `main` | 内核路由开发，R1TypeC 配合 RT54 v3 | 32 英寸屏，CC2。首次仅外屏 4K30，后续反馈 4K60 可用 |
-| `debug` | R1Watch 观察 USB-C 接口请求、返回值和 Host 状态 | 不控制 TUSB544。已在 R1 实机记录 Host 接口到达，不切换路由 |
-| `stable` | 保留已出图的 RT54 v2 与用户态 ETW 控制器 | 原始实验在 27 英寸屏上镜像出图（Windows 记录 4K60），重启后复现过一次。这里是去除机器配置的源码副本 |
+| `main` | R1TypeC 0.1.0.3 and RT54 v3, kernel routing | 32-inch monitor, CC2 orientation. First recorded at 4K30, later reported working at 4K60. |
+| `debug` | R1Watch, an observation filter | Captured USB host interface arrival on the R1. The filter does not control the TUSB544. |
+| `stable` | RT54 v2 and a user-mode ETW controller | Mirrored output on a 27-inch monitor. The original setup reproduced output after a reboot. Device-specific settings are omitted. |
 
-`main` 与 `debug` 的 Windows 扩展包使用相同 ExtensionId，在同一个设备栈中二选一。`stable` 由用户态控制路由，不能与 `main` 同时控制同一芯片。分支名 `stable` 表示可追溯的出图基线。反向插头、长期连续显示、反复热插拔、带屏净充电、扩展桌面和休眠恢复仍需实机验证。
+The Windows extension packages on `main` and `debug` share an ExtensionId. Use only one in a device stack. The controller on `stable` must not drive the same switch as `main` at the same time.
 
-## 使用范围
+`stable` preserves the known working DP7 configuration. Reverse plug orientation, sustained output, repeated hot-plugging, net charging while connected, extended desktop and sleep/resume still need hardware testing.
 
-从 [构建与测试说明](BUILD.md) 开始。可在 PC 上完成回放和 ARM64 构建，无需插入手机。源码树不分发固件、Windows 镜像、厂商驱动、证书或现场日志。原机曾在 USB 控制器重建期间出现黑屏和重启，尚未证实根因。通过回放不能推断真实电气信号、AUX 读回、链路训练或屏幕内容。
+## Build and test
 
-## 当前分支 · main
+See the [build and test guide (Chinese)](BUILD.md). You can run offline tests and build ARM64 packages on a PC without connecting the phone. Firmware, Windows images, vendor drivers, certificates and hardware logs are excluded.
 
-主线基于内核候选 N。它将 USB-C 协商与 R1 的板级开关控制分开。显示器名称、EDID、KVM 外设和固定等待时长均不作为路由条件。
+The test phone experienced black screens and reboots during USB controller re-enumeration. The cause remains unresolved. Offline replay cannot verify electrical signals, AUX responses, link training or visible output.
 
-1. [R1TypeC](typec/src/r1typec.c) 是限定到本板 PTCC 设备的 KMDF 上层过滤器。[接口处理](typec/src/relay.h) 按推定的 v1 接口布局传递请求。过滤器依赖特定的厂商接口，实机观察覆盖了本次使用的驱动组合，其他版本的布局与时序仍待核对。
-2. [协议状态机](typec/src/mux.h) 汇合方向、通道模式和 DP Configure 应答。旧 USB Host 仍存在时暂缓路由，延迟期间收到同一模式的 HPD 高电平会使这次授权失效。新一轮有效协商可以重新授权。
-3. [工作线程](typec/src/worker.h) 复核当前目标，再向 [RT54 v3](rt54/src/r1t544.c) 提交命令。RT54 通过 [SSDT](board/R1T544.asl) 获取 IC15 上地址为 `0x10` 的 I²C 资源，负责寄存器读写和恢复。命令一旦提交就不能保证赶在硬件写入前撤回。
+## Kernel routing on main
 
-### 回放能验证什么
+Candidate N separates USB-C negotiation from board-level switch control. Routing decisions do not depend on monitor names, EDID, KVM peripherals or fixed delays.
 
-[输入样本](typec/test/cases.json) 含 38 个场景，其中 28 个包含动作，10 个没有可用动作。每个动作只描述控制器代次、事件类型和协议所需的有限参数。`repeat` 表示重复执行一组动作。`expected` 中每行是展开后的事件序号、命令、控制值、AUX 值和传输次数。`4294967295` 代表回放结束。样本不含原始 ETL、绝对时间、屏幕能力表或设备序列号。
+1. [R1TypeC](typec/src/r1typec.c) is a KMDF upper filter for the R1 PTCC device. The [relay](typec/src/relay.h) forwards requests using an inferred v1 vendor interface layout. Hardware observations cover the tested driver combination. Other versions may differ in layout or timing.
+2. The [state machine](typec/src/mux.h) tracks orientation, lane mode and DP Configure acknowledgments. It defers routing while the previous USB host remains present. An HPD high event for the same mode during that delay invalidates the pending request. A fresh negotiation can authorize a new request.
+3. The [worker](typec/src/worker.h) rechecks the target before submitting a command to [RT54 v3](rt54/src/r1t544.c). The [SSDT](board/R1T544.asl) assigns RT54 the I²C resource at address `0x10` on IC15. RT54 reads, writes and restores the registers. Once submitted, a command may reach the hardware before cancellation.
 
-[回放器](typec/test/timeline.py) 根据这些动作构造测试消息。原始记录没有直接给出 PMIC 接口调用。回放中的包头、传输成功和部分 Host 通知来自模拟。`case-01`、`case-02` 对应两次历史出图的协议顺序，预期选择 CC2 四通道并在结束时恢复。`case-24`、`case-26` 检查控制器重叠期间不会使用过期授权写入。
+### Replay coverage
 
-测试还覆盖方向与引脚变化、缺包、应答错配、Host 更替、队列延迟和 I²C 故障。请参阅 [构建说明](BUILD.md) 运行。
+The [test data](typec/test/cases.json) contains 38 scenarios. Of these, 28 contain actions and 10 have no usable actions. Each action records a controller generation, event type and selected protocol fields. `repeat` repeats a group of actions. Each row in `expected` gives the expanded event index, command, control value, AUX value and transfer count. Index `4294967295` marks the end of replay. The data excludes raw ETL files, absolute timestamps, monitor capability tables and device serial numbers.
 
-## 许可证
+The [replay harness](typec/test/timeline.py) constructs messages from these actions. The original traces did not directly capture PMIC interface calls. The harness simulates packet headers, successful transfers and some host notifications.
 
-项目自有代码按 [MIT 许可证](LICENSE) 发布。Windows、WDK、厂商驱动和系统固件由各自权利人授权。
+- `case-01` and `case-02` follow the protocol sequences from two successful display sessions. Both should select four lanes on CC2 and restore the original route at the end.
+- `case-24` and `case-26` check that overlapping controller lifetimes cannot trigger writes based on stale authorization.
+
+Tests also cover orientation and pin changes, missing packets, mismatched acknowledgments, host replacement, queue delays and I²C faults.
+
+## License
+
+The project's own code is available under the [MIT License](LICENSE). Windows, the WDK, vendor drivers and firmware remain subject to their respective licenses.
