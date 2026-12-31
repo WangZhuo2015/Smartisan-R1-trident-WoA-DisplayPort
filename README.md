@@ -4,7 +4,7 @@ Experimental USB-C DisplayPort Alt Mode support for the Smartisan R1 on Windows 
 
 本项目研究如何让坚果 R1 的原生 Windows 桌面通过 USB-C 输出到外屏。Windows 和高通驱动完成 USB PD 协商，R1 板级代码根据插头方向、引脚分配和协商结果设置 TUSB544 的高速通道与 AUX 路由。通用性指同一块 R1 主板能按协议处理不同接收端，其他主板仍需核对电路和 ACPI 资源。
 
-[阅读全文《坚果 R1 Windows ARM64 原生 DisplayPort 输出适配与实测》](https://github.com/WangZhuo2015/R1-DisplayPort/blob/main/STORY.md) · 从启动修复、AUX 排查、两台实屏出图到 4K60 和供电对照。实测记录截至 2026 年 12 月 30 日。
+[阅读全文《坚果 R1 Windows ARM64 原生 DisplayPort 输出适配与实测》](https://github.com/WangZhuo2015/Smartisan-R1-WoA-DisplayPort/blob/main/STORY.md) · 从启动修复、AUX 排查、两台实屏出图到 4K60 和供电对照。实测记录截至 2026 年 12 月 30 日。
 
 **4K60 实测**　27 英寸屏有两次 4K60 系统记录。32 英寸屏首次接入主线时记录为 4K30，随后使用者确认 4K60 正常。仓库保留实机安装的 R1TypeC 0.1.0.3 与 RT54 v3 源码。显示模式由系统和显卡驱动选择。
 
