@@ -16,7 +16,7 @@ Windows 和高通驱动负责 USB PD 协商与显示输出。项目代码根据�
 | --- | --- | --- |
 | 27 英寸屏，CC2，DP5 和 DP7 | 首次为镜像，重启后复现 | 两轮 Windows 都记录了 3840 × 2160、60 Hz，外屏活动采样分别覆盖 78.95 和 78.60 秒 |
 | 32 英寸屏，CC2，DP31 | 黑屏 | 读到 EDID，完成训练，配置了 4K30，随后出现显示提交超时 |
-| 32 英寸屏，CC2，内核主线 [a9871b8](https://github.com/WangZhuo2015/Smartisan-R1-WoA-DisplayPort/commit/a9871b8210ca3c5e8557723f82e259e5edfa15d4) | 确认出图，选择仅外屏 | 41 次枚举覆盖约 99 秒，另一次桌面查询确认单条 4K30 路径 |
+| 32 英寸屏，CC2，内核主线 [a9871b8](https://github.com/WangZhuo2015/Smartisan-R1-trident-WoA-DisplayPort/commit/a9871b8210ca3c5e8557723f82e259e5edfa15d4) | 确认出图，选择仅外屏 | 41 次枚举覆盖约 99 秒，另一次桌面查询确认单条 4K30 路径 |
 
 表中时长表示 Windows 采样覆盖的时间。现场确认了画面，未逐帧测量连续性。仅外屏模式下，手机内屏关闭。
 
@@ -155,7 +155,7 @@ R1Watch 只记录 USB-C 接口交互。主线 R1TypeC 接收协商事件并向 R
 
 ## 9. 源码、构建与离线测试
 
-Git 仓库保留三条独立路径。[stable](https://github.com/WangZhuo2015/Smartisan-R1-WoA-DisplayPort/tree/stable) 保存 DP7 的控制器和 RT54 v2，已移除机器专属配置。[debug](https://github.com/WangZhuo2015/Smartisan-R1-WoA-DisplayPort/tree/debug) 提供观察器与解码工具。[main](README.md) 包含 32 英寸出图所用的内核方案、板级表和离线回放。三条分支的名称描述各自的任务，不能用来推断其他机器的兼容性。
+Git 仓库保留三条独立路径。[stable](https://github.com/WangZhuo2015/Smartisan-R1-trident-WoA-DisplayPort/tree/stable) 保存 DP7 的控制器和 RT54 v2，已移除机器专属配置。[debug](https://github.com/WangZhuo2015/Smartisan-R1-trident-WoA-DisplayPort/tree/debug) 提供观察器与解码工具。[main](README.md) 包含 32 英寸出图所用的内核方案、板级表和离线回放。三条分支的名称描述各自的任务，不能用来推断其他机器的兼容性。
 
 没有 R1 也可以从[构建说明](BUILD.md)开始，在 Linux 或 WSL 的仓库根目录执行 `bash tools/test.sh`。建议先读[回放样本](typec/test/cases.json)中的 case-01 和 case-02，再看 case-24 和 case-26。前两组保留早期两次出图的协议顺序，后两组检查主机交叠时是否错误执行了过期的请求。
 
